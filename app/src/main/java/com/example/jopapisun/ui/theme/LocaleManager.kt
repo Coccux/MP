@@ -7,7 +7,6 @@ import com.example.jopapisun.presentation.state.AppLanguage
 import java.util.Locale
 
 object LocaleManager {
-
     fun updateContext(context: Context, language: AppLanguage): Context {
         val locale = when (language) {
             AppLanguage.RU -> Locale("ru")

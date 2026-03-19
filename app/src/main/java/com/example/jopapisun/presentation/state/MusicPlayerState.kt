@@ -15,7 +15,6 @@ enum class AppLanguage { RU, EN }
 enum class RepeatMode { NONE, ALL, ONE }
 
 class MusicPlayerState(private val context: Context) {
-
     private val exoPlayer = ExoPlayer.Builder(context).build()
 
     var currentTrack by mutableStateOf<Track?>(null)
@@ -65,6 +64,11 @@ class MusicPlayerState(private val context: Context) {
 
     fun togglePlayPause() {
         if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+    }
+
+    // ✅ ДОБАВЛЕНА ФУНКЦИЯ — ТЕПЕРЬ ОНА ТОЧНО ЕСТЬ!
+    fun toggleMoodPlayback() {
+        togglePlayPause()
     }
 
     fun skipToNext() {
@@ -124,11 +128,19 @@ class MusicPlayerState(private val context: Context) {
         trackToAdd = null
     }
 
-    fun closeMiniPlayer() { currentTrack = null; exoPlayer.stop() }
-    fun toggleMoodPlayback() { togglePlayPause() }
-    fun playMoodMixesOnly(mood: String) { activeMoodCategory = mood }
+    fun closeMiniPlayer() {
+        currentTrack = null
+        exoPlayer.stop()
+    }
+
+    fun playMoodMixesOnly(mood: String) {
+        activeMoodCategory = mood
+    }
+
     fun addToQueue(track: Track) {}
     fun playNext(track: Track) {}
 
-    fun release() { exoPlayer.release() }
+    fun release() {
+        exoPlayer.release()
+    }
 }
