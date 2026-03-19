@@ -1,0 +1,1044 @@
+package com.example.jopapisun.presentation.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.jopapisun.ui.theme.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FullPlayerScreen(
+    playerState: MusicPlayerState
+) {
+    val track = playerState.currentTrack ?: return
+    var sliderPosition by remember { mutableFloatStateOf(0.3f) }
+
+    // Обработка кнопки "Назад"
+    BackHandler(enabled = playerState.isPlayerExpanded) {
+        playerState.isPlayerExpanded = false
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFD98880)) // Розово-терракотовый фон
+            .statusBarsPadding()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // 1. ОБЛОЖКА ТРЕКА
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFFC2185B))
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // 2. ТЕКСТ
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = track.title,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF212121),
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = track.artist,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Normal,
+                color = Color(0xFF212121).copy(alpha = 0.8f),
+                maxLines = 1
+            )
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // 3. СЛАЙДЕР (ТОНКИЙ И МАЛЕНЬКИЙ КРУЖОК)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Slider(
+                value = sliderPosition,
+                onValueChange = { sliderPosition = it },
+                // Рисуем свой маленький кружок
+                thumb = {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp) // МАЛЕНЬКИЙ РАЗМЕР КРУЖКА
+                            .background(Color.Black, CircleShape)
+                    )
+                },
+                // Рисуем свою тонкую линию
+                track = { sliderState ->
+                    SliderDefaults.Track(
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = Color.Black,
+                            inactiveTrackColor = Color.Black.copy(alpha = 0.2f),
+                        ),
+                        sliderState = sliderState,
+                        modifier = Modifier.height(2.dp) // ТОНКАЯ ЛИНИЯ
+                    )
+                }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("01:23", fontSize = 12.sp, color = Color.Black)
+                Text("03:14", fontSize = 12.sp, color = Color.Black)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 4. КНОПКИ УПРАВЛЕНИЯ
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // ЛЕВАЯ КНОПКА: СПИСОК (ЗАКРЫВАЕТ ПЛЕЕР)
+            IconButton(
+                onClick = { playerState.isPlayerExpanded = false }
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.List,
+                    contentDescription = "Back to List",
+                    tint = Color.Black,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+
+            // ЦЕНТРАЛЬНАЯ ГРУППА
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                // НАЗАД (Большая)
+                IconButton(onClick = {}, modifier = Modifier.size(70.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.SkipPrevious,
+                        contentDescription = "Prev",
+                        tint = Color.Black,
+                        modifier = Modifier.size(50.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // ПАУЗА (В круге)
+                IconButton(
+                    onClick = { playerState.togglePlayPause() },
+                    modifier = Modifier
+                        .size(50.dp)
+                        .border(2.dp, Color.Black, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = if (playerState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = "Play",
+                        tint = Color.Black,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // ВПЕРЕД (Большая)
+                IconButton(onClick = {}, modifier = Modifier.size(70.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.SkipNext,
+                        contentDescription = "Next",
+                        tint = Color.Black,
+                        modifier = Modifier.size(50.dp)
+                    )
+                }
+            }
+
+            // ПРАВАЯ КНОПКА: ЛАЙК
+            IconButton(onClick = { playerState.toggleFavorite(track) }) {
+                Icon(
+                    imageVector = if(track.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = "Like",
+                    tint = if(track.isFavorite) Color.Red else Color.Black,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+    }
+}
+
+package com.example.jopapisun.presentation.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.jopapisun.ui.theme.*
+
+@Composable
+fun HomeScreen(playerState: MusicPlayerState) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(colors = listOf(HeaderGradientStart, DarkBackground)))
+            .statusBarsPadding()
+    ) {
+        Text("Главная МП", color = TextGray, modifier = Modifier.padding(16.dp))
+
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Микс по настроениям", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Box(
+                modifier = Modifier.size(80.dp).clip(CircleShape).clickable {
+                    if(playerState.allTracks.isNotEmpty()) playerState.playTrack(playerState.allTracks.first())
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.PlayArrow, null, tint = Color(0xFFE57373), modifier = Modifier.size(60.dp))
+            }
+            Text("Слушать", color = TextWhite, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        val moods = listOf("Бодрость", "Динамика", "Свежесть", "Радость", "Грусть", "Вечеринка")
+        val colors = listOf(Color.Cyan, Color.Red, Color.Green, Color.Yellow, Color(0xFF8A2BE2), Color(0xFFFF1493))
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PlaylistListBackground.copy(alpha = 0.8f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .padding(16.dp)
+        ) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(moods.size) { i ->
+                    Box(
+                        modifier = Modifier.aspectRatio(1f).background(colors[i]).clickable { },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(40.dp))
+                            Text(moods[i], fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
+                        }
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(80.dp)) }
+            }
+        }
+    }
+}
+
+
+package com.example.jopapisun.presentation.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.jopapisun.ui.theme.*
+
+@Composable
+fun MiniPlayer(
+    playerState: MusicPlayerState
+) {
+    val track = playerState.currentTrack ?: return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .clickable { playerState.isPlayerExpanded = true }
+            .background(Color(0xFF4A2C5A)) // Темно-фиолетовый фон
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Красный квадрат (скругленный)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFFE57373))
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Текст
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    track.title,
+                    color = TextWhite,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    track.artist,
+                    color = TextGray,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Кнопка Паузы (в круге)
+            IconButton(
+                onClick = { playerState.togglePlayPause() },
+                modifier = Modifier
+                    .size(36.dp)
+                    .border(2.dp, Color.Black, CircleShape)
+            ) {
+                Icon(
+                    if (playerState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Кнопка Next
+            IconButton(
+                onClick = { },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Default.SkipNext,
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+
+
+        LinearProgressIndicator(
+            progress = { 0.3f },
+            modifier = Modifier.fillMaxWidth().height(2.dp),
+            color = Color.Black,
+            trackColor = Color.Transparent,
+        )
+    }
+}
+
+
+
+package com.example.jopapisun.presentation.screens
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import com.example.jopapisun.ui.theme.TrackAvatarColor
+
+data class TrackUi(
+    val id: Long,
+    val title: String,
+    val artist: String,
+    val duration: String,
+    val coverColor: Color = TrackAvatarColor,
+    var isFavorite: Boolean = false
+)
+
+data class PlaylistUi(
+    val id: Long,
+    val title: String,
+    val author: String,
+    val tracks: List<TrackUi>
+)
+
+class MusicPlayerState {
+    var currentTrack: TrackUi? by mutableStateOf(null)
+    var isPlaying: Boolean by mutableStateOf(false)
+    var isPlayerExpanded: Boolean by mutableStateOf(false)
+
+    // Popup states
+    var openedPlaylist: PlaylistUi? by mutableStateOf(null)
+    var openedAlbum: PlaylistUi? by mutableStateOf(null)
+
+    // Data
+    val allTracks = mutableStateListOf<TrackUi>().apply {
+        repeat(15) {
+            add(TrackUi(it.toLong(), "Название трека", "Исполнитель", "01:00", isFavorite = it % 3 == 0))
+        }
+    }
+
+    val playlists = List(6) {
+        PlaylistUi(it.toLong(), "Название плейлиста", "Исполнитель_1, Исполнитель_2...", allTracks.take(10))
+    }
+
+    val albums = List(6) {
+        PlaylistUi(it.toLong() + 100, "Альбом $it", "Artist Band", allTracks.take(8))
+    }
+
+    fun playTrack(track: TrackUi) {
+        currentTrack = track
+        isPlaying = true
+        isPlayerExpanded = true
+    }
+
+    fun togglePlayPause() {
+        isPlaying = !isPlaying
+    }
+
+    fun toggleFavorite(track: TrackUi) {
+        val index = allTracks.indexOfFirst { it.id == track.id }
+        if (index != -1) {
+            val updated = track.copy(isFavorite = !track.isFavorite)
+            allTracks[index] = updated
+            if (currentTrack?.id == track.id) {
+                currentTrack = updated
+            }
+        }
+    }
+}
+
+
+
+package com.example.jopapisun.presentation.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.jopapisun.ui.theme.*
+
+@Composable
+fun PlaylistDetailPopup(
+    playlist: PlaylistUi,
+    playerState: MusicPlayerState,
+    onClose: () -> Unit,
+    isAlbum: Boolean = false
+) {
+    // 1. ВЫХОД ЖЕСТОМ "НАЗАД"
+    BackHandler {
+        onClose()
+    }
+
+    // ВЕСЬ ЭКРАН (Overlay)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(HeaderGradientStart, HeaderGradientEnd)
+                )
+            )
+            .statusBarsPadding()
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+
+            // --- ВЕРХНЯЯ ЧАСТЬ (Header) ---
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.padding(start = 8.dp, top = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = TextWhite,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Обложка
+                Box(
+                    modifier = Modifier
+                        .size(160.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PlaylistCoverColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        modifier = Modifier.size(80.dp),
+                        tint = Color.Black
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = playlist.title,
+                    color = TextWhite,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if(isAlbum) "Альбом • ${playlist.author}" else "Плейлист • ${playlist.author}",
+                    color = TextGray,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Button(
+                        onClick = {
+                            if(playlist.tracks.isNotEmpty()) playerState.playTrack(playlist.tracks.first())
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ButtonColor),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp), tint = Color.Black)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Слушать", color = TextWhite, fontSize = 12.sp)
+                    }
+
+                    Button(
+                        onClick = { /* Logic */ },
+                        colors = ButtonDefaults.buttonColors(containerColor = ButtonColor),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(Icons.Default.Favorite, null, modifier = Modifier.size(16.dp), tint = Color.Black)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("В избранное", color = TextWhite, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // --- НИЖНЯЯ ЧАСТЬ (Список треков) ---
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(PlaylistListBackground)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(playlist.tracks) { track ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // 2. КЛИК ПО ТРЕКУ ЗАПУСКАЕТ ПЛЕЕР И ОТКРЫВАЕТ ЕГО
+                                .clickable { playerState.playTrack(track) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(TrackAvatarColor)
+                                    .border(1.dp, Color.Black.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                            )
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextBlack)
+                                Text(track.artist, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextBlack)
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                // Иконки управления треком
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = TextBlack
+                                )
+                                Text(track.duration, fontSize = 12.sp, color = TextBlack)
+
+                                IconButton(
+                                    onClick = { playerState.toggleFavorite(track) },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (track.isFavorite) Color.Red else TextBlack
+                                    )
+                                }
+
+                                Icon(Icons.Default.Add, null, modifier = Modifier.size(24.dp), tint = TextBlack)
+                            }
+                        }
+                    }
+                    item { Spacer(modifier = Modifier.height(80.dp)) }
+                }
+            }
+        }
+    }
+}
+
+
+package com.example.jopapisun.presentation.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.jopapisun.ui.theme.*
+
+@Composable
+fun ProfileScreen() {
+    Column(
+        modifier = Modifier.fillMaxSize().background(DarkBackground).statusBarsPadding().padding(16.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(100.dp).background(Color.Gray, CircleShape).align(Alignment.CenterHorizontally),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Person, null, modifier = Modifier.size(60.dp), tint = TextWhite)
+        }
+        Text("Пользователь", color = TextWhite, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top=8.dp))
+    }
+}
+
+@Composable
+fun SettingsScreen() {
+    Column(modifier = Modifier.fillMaxSize().background(DarkBackground).statusBarsPadding()) {
+        Text("Настройки", color = TextWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+
+    }
+}
+
+@Composable
+fun SettingItem(name: String) {
+    Row(modifier = Modifier.fillMaxWidth().clickable { }.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(name, color = TextWhite, fontSize = 18.sp)
+        Icon(Icons.Default.ArrowForwardIos, null, tint = TextGray, modifier = Modifier.size(16.dp))
+    }
+}
+
+
+
+
+package com.example.jopapisun.presentation.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.jopapisun.ui.theme.*
+
+@Composable
+fun RadioScreen(playerState: MusicPlayerState) {
+    var selectedTab by remember { mutableStateOf(0) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(colors = listOf(HeaderGradientStart, DarkBackground)))
+            .statusBarsPadding()
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+            Text("Библиотека", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextWhite)
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TabButton("Треки", selectedTab == 0) { selectedTab = 0 }
+            TabButton("Альбомы", selectedTab == 1) { selectedTab = 1 }
+            TabButton("Плейлисты", selectedTab == 2) { selectedTab = 2 }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+                .background(PlaylistListBackground, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .padding(8.dp)
+        ) {
+            when (selectedTab) {
+                0 -> TracksList(playerState, playerState.allTracks)
+                1 -> AlbumsList(playerState)
+                2 -> PlaylistsList(playerState)
+            }
+        }
+    }
+}
+
+@Composable
+fun TabButton(text: String, isSelected: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(containerColor = if (isSelected) Color(0xFFA04060) else Color.White.copy(alpha = 0.1f)),
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+    ) {
+        Text(text, fontSize = 14.sp, color = TextWhite)
+    }
+}
+
+@Composable
+fun TracksList(playerState: MusicPlayerState, tracks: List<TrackUi>) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(tracks) { track ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { playerState.playTrack(track) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(40.dp).background(TrackAvatarColor, RoundedCornerShape(4.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextBlack)
+                    Text(track.artist, fontSize = 12.sp, color = TextBlack.copy(alpha = 0.7f))
+                }
+                IconButton(onClick = { playerState.toggleFavorite(track) }, modifier = Modifier.size(24.dp)) {
+                    Icon(if (track.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder, null, tint = if (track.isFavorite) Color.Red else TextBlack)
+                }
+            }
+        }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
+    }
+}
+
+@Composable
+fun AlbumsList(playerState: MusicPlayerState) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(playerState.albums) { album ->
+            Row(Modifier.fillMaxWidth().clickable { playerState.openedAlbum = album }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(50.dp).background(Color.Gray, RoundedCornerShape(4.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(album.title, fontWeight = FontWeight.Bold, color = TextBlack)
+                    Text(album.author, fontSize = 12.sp, color = TextBlack)
+                }
+            }
+        }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
+    }
+}
+
+@Composable
+fun PlaylistsList(playerState: MusicPlayerState) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(playerState.playlists) { playlist ->
+            Row(Modifier.fillMaxWidth().clickable { playerState.openedPlaylist = playlist }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(50.dp).background(Color.Gray, RoundedCornerShape(4.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(playlist.title, fontWeight = FontWeight.Bold, color = TextBlack)
+                    Text("${playlist.tracks.size} треков", fontSize = 12.sp, color = TextBlack)
+                }
+            }
+        }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
+    }
+}
+
+
+
+
+package com.example.jopapisun.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val DarkBackground = Color(0xFF1E1E1E)
+
+// Градиент шапки (Малиновый -> Фиолетовый)
+val HeaderGradientStart = Color(0xFFC2185B)
+val HeaderGradientEnd = Color(0xFF4A148C)
+
+// Цвета UI
+val TextWhite = Color(0xFFFFFFFF)
+val TextGray = Color(0xFFE0E0E0)
+val TextBlack = Color(0xFF000000)
+
+// Цвета специально для экрана плейлиста (по скриншоту)
+val PlaylistListBackground = Color(0xFFD98880) // Терракотовый/Розовый фон списка
+val TrackAvatarColor = Color(0xFFD1C4E9)       // Светло-лиловый квадратик трека
+val PlaylistCoverColor = Color(0xFF424242)     // Темно-серый квадрат обложки
+val ButtonColor = Color(0xFFA04060)            // Цвет кнопок "Слушать"/"В избранное"
+
+// Нижнее меню
+val BottomNavColor = Color(0xFF212121)
+val ActiveIconColor = Color(0xFFE57373)
+
+
+
+package com.example.jopapisun.ui.theme
+
+import android.app.Activity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color // БЫЛ ПРОПУЩЕН ЭТОТ ИМПОРТ
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+
+// Цветовая схема (Всегда темная)
+private val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFFE57373),
+    background = DarkBackground,
+    surface = BottomNavColor,
+    onPrimary = TextWhite,
+    onBackground = TextWhite,
+    onSurface = TextWhite,
+)
+
+@Composable
+fun JopaPisunTheme(
+    // Параметр darkTheme убран, так как приложение всегда в темном стиле
+    content: @Composable () -> Unit
+) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            // Устанавливаем цвет статус бара (используем цвет из Color.kt)
+            window.statusBarColor = HeaderGradientEnd.toArgb()
+            // Делаем иконки статус-бара светлыми
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+        }
+    }
+
+    MaterialTheme(
+        colorScheme = DarkColorScheme,
+        typography = Typography,
+        content = content
+    )
+}
+
+
+
+package com.example.jopapisun.ui.theme
+
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+val Typography = Typography(
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.5.sp
+    )
+)
+
+
+
+
+
+package com.example.jopapisun
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.example.jopapisun.presentation.screens.*
+import com.example.jopapisun.ui.theme.*
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            JopaPisunTheme {
+                MainAppStructure()
+            }
+        }
+    }
+}
+
+@Composable
+fun MainAppStructure() {
+    val playerState = remember { MusicPlayerState() }
+    var currentTab by remember { mutableStateOf(0) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            bottomBar = {
+                if (!playerState.isPlayerExpanded) {
+                    Column {
+                        if (playerState.currentTrack != null) MiniPlayer(playerState)
+                        NavigationBar(containerColor = BottomNavColor, contentColor = TextWhite) {
+                            NavigationBarItem(selected = currentTab == 0, onClick = { currentTab = 0 }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Главная") }, colors = navColors())
+                            NavigationBarItem(selected = currentTab == 1, onClick = { currentTab = 1 }, icon = { Icon(Icons.Default.Favorite, null) }, label = { Text("Избранное") }, colors = navColors())
+                            NavigationBarItem(selected = currentTab == 2, onClick = { currentTab = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Настройки") }, colors = navColors())
+                            NavigationBarItem(selected = currentTab == 3, onClick = { currentTab = 3 }, icon = { Icon(Icons.Default.Person, null) }, label = { Text("Профиль") }, colors = navColors())
+                        }
+                    }
+                }
+            }
+        ) { padding ->
+            Box(modifier = Modifier.padding(padding)) {
+                when (currentTab) {
+                    0 -> HomeScreen(playerState)
+                    1 -> RadioScreen(playerState)
+                    2 -> SettingsScreen()
+                    3 -> ProfileScreen()
+                }
+            }
+        }
+
+        if (playerState.openedPlaylist != null) {
+            PlaylistDetailPopup(playlist = playerState.openedPlaylist!!, playerState = playerState, onClose = { playerState.openedPlaylist = null })
+        }
+
+        if (playerState.openedAlbum != null) {
+            PlaylistDetailPopup(playlist = playerState.openedAlbum!!, playerState = playerState, onClose = { playerState.openedAlbum = null }, isAlbum = true)
+        }
+
+        AnimatedVisibility(
+            visible = playerState.isPlayerExpanded,
+            enter = slideInVertically(initialOffsetY = { it }),
+            exit = slideOutVertically(targetOffsetY = { it }),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            FullPlayerScreen(playerState)
+        }
+    }
+}
+
+@Composable
+fun navColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = ActiveIconColor,
+    selectedTextColor = ActiveIconColor,
+    indicatorColor = Color.Transparent,
+    unselectedIconColor = TextGray,
+    unselectedTextColor = TextGray
+)
